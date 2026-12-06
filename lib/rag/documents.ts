@@ -27,6 +27,9 @@ export type Chunk = {
  * in a document; without it the splitter would go on to cut every section into single characters.
  */
 const bySection = new RecursiveCharacterTextSplitter({ separators: ["\n## ", "\u0000"], chunkSize: 1, chunkOverlap: 0 });
+/** What gets embedded and keyword-matched for a section. */
+export const asText = (c: Chunk) => `${c.title}\n${c.section}\n${c.text}`;
+
 /** Splits a long section at paragraphs, then lines, then words. Shorter sections pass through whole. */
 const bySize = new RecursiveCharacterTextSplitter({ chunkSize: AI_CONFIG.rag.chunkSize, chunkOverlap: AI_CONFIG.rag.chunkOverlap });
 

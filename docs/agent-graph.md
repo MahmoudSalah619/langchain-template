@@ -9,7 +9,7 @@ flowchart TD
   __start__([start]):::terminal
   guard["<b>guard</b><br/><small>scope check · on</small><br/><small>effort low · last 6 turns · fails open</small>"]:::step
   agent["<b>agent</b><br/><small>openrouter · z-ai/glm-5.3-flash</small><br/><small>max 8 model calls · 12 tool calls</small><br/><small>reply guard · on · 1 checks</small>"]:::step
-  tools["<b>tools</b><br/><small>6 tools in 4 groups · 4 skills</small><br/><small>loop guard · on · 2 lookups</small><br/><small>RAG · 9 documents · 51 sections</small><br/><small>openrouter · openai/text-embedding-3-small · Memgraph vector index</small>"]:::step
+  tools["<b>tools</b><br/><small>6 tools in 4 groups · 4 skills</small><br/><small>loop guard · on · 2 lookups</small><br/><small>RAG · 9 documents · 53 sections</small><br/><small>openrouter · openai/text-embedding-3-small · Memgraph vector index</small>"]:::step
   finish["<b>finish</b><br/><small>final reply with tools off</small><br/><small>pending calls answered not run</small>"]:::step
   __end__([end]):::terminal
   __start__ --> guard

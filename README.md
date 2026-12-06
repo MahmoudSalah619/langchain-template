@@ -29,8 +29,11 @@ npm run graph:up && npm run graph:docs
 ## Make a new agent
 
 ```bash
-npm run init        # name, owner, purpose, package name; moves the template docs out of knowledge/
+npx create-viktor-agent my-agent   # asks for the name, owner, purpose, provider and which parts to keep
 ```
+
+Already cloned the repo? `npm run init` asks the same questions and sets up the clone in place.
+The CLI lives in [`packages/create-viktor-agent`](packages/create-viktor-agent).
 
 Then:
 
@@ -54,7 +57,8 @@ Full guide: [`knowledge/new-agent.md`](knowledge/new-agent.md).
 | `npm run typecheck` | TypeScript |
 | `npm run agent:graph` | Redraw [`docs/agent-graph.md`](docs/agent-graph.md) |
 | `npm run graph:up` / `graph:docs` / `graph:down` | Memgraph: start, load documents, stop ([docs](docs/memgraph.md)) |
-| `npm run init` | Rename the template into your agent |
+| `npm run init` | Set up a clone as your agent (same as `create-viktor-agent --in-place`) |
+| `npm run template:test` | Check that every setup option still produces a working project |
 
 ## Where things are
 
@@ -75,14 +79,15 @@ lib/graph/         Memgraph client
 knowledge/         documents the agent searches (here: the template's own docs)
 app/api/chat/      streaming endpoint (NDJSON)
 components/chat/   chat page, useChat hook, safe Markdown renderer
-scripts/           init, chat, eval, sync-docs, draw-agent-graph
+scripts/           chat, eval, sync-docs, draw-agent-graph
+packages/          create-viktor-agent, the setup CLI
 evals/  tests/     behaviour cases and unit tests
 ```
 
 The detailed docs are the files in `knowledge/`: [overview](knowledge/overview.md), [tools](knowledge/tools.md),
 [skills](knowledge/skills.md), [RAG](knowledge/rag.md), [guards](knowledge/guards.md),
 [configuration](knowledge/configuration.md), [testing and deploying](knowledge/testing-and-deploying.md),
-[troubleshooting](knowledge/troubleshooting.md). `npm run init` moves them to `docs/template-guide/`, so they stay
+[troubleshooting](knowledge/troubleshooting.md). Setting up a new agent moves them to `docs/template-guide/` by default, so they stay
 as a reference after you put your own documents in `knowledge/`.
 
 ## Next.js version

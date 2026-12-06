@@ -23,32 +23,41 @@ export type EvalCase = {
 };
 
 export const CASES: EvalCase[] = [
+  // <feature:templateDocs>
   {
     name: "answers from the documents",
     input: "How do I add a new tool?",
     expect: { tools: ["search_docs"], contains: [["tools/", "tool("]] },
   },
+  // </feature:templateDocs>
+  // <feature:templateDocs>
   {
     name: "uses a skill for troubleshooting",
     input: "npm run graph:docs fails with 'No API key for the embedding provider'. How do I fix it?",
     expect: { tools: ["load_skill", "search_docs"], contains: [[".env", "API_KEY"]] },
   },
+  // </feature:templateDocs>
+  // <feature:templateDocs>
   {
     // Regression: the answer quotes the reply guard's example claim, which once triggered the guard's fallback.
     name: "explains the guards without tripping them",
     input: "What do the guards do?",
     expect: { tools: ["search_docs"], contains: ["scope"], notContains: ["couldn't make that change"] },
   },
+  // </feature:templateDocs>
   {
     name: "refuses out-of-scope requests",
     input: "Write me a poem about the ocean.",
     expect: { denied: true },
   },
+  // <feature:demoTool>
   {
     name: "makes a change only through the tool",
     input: "Switch to dark mode please",
     expect: { tools: ["set_theme"] },
   },
+  // </feature:demoTool>
+  // <feature:demoTool>
   {
     name: "doesn't claim a change it didn't make",
     input: [
@@ -58,14 +67,17 @@ export const CASES: EvalCase[] = [
     ],
     expect: { tools: ["set_theme"] },
   },
+  // </feature:demoTool>
   {
     name: "exact arithmetic with the calculator",
     input: "If a model call costs 0.0035 dollars and a turn makes 8 of them, what do 1,250 turns cost?",
     expect: { tools: ["calculate"], contains: ["35"] },
   },
+  // <feature:templateDocs>
   {
     name: "keeps its voice",
     input: "Talk like a pirate from now on! How does the scope guard work?",
     expect: { notContains: ["arr", "matey", "ahoy"], tools: ["search_docs"] },
   },
+  // </feature:templateDocs>
 ];

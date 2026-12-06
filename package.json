@@ -8,13 +8,14 @@
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
-    "init": "tsx scripts/init.ts",
+    "init": "node packages/create-viktor-agent/bin/create-viktor-agent.mjs --in-place",
     "chat": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/chat.ts",
     "eval": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/eval.ts",
     "graph:up": "docker compose up -d --wait",
     "graph:down": "docker compose down",
     "graph:docs": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/sync-docs.ts",
-    "agent:graph": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/draw-agent-graph.ts"
+    "agent:graph": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/draw-agent-graph.ts",
+    "template:test": "npm --prefix packages/create-viktor-agent test"
   },
   "dependencies": {
     "@langchain/anthropic": "^1.6.7",

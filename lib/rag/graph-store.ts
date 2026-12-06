@@ -9,12 +9,9 @@
 import { createHash } from "node:crypto";
 import { AI_CONFIG } from "@/lib/agent/config";
 import { int, runRead } from "@/lib/graph/client";
-import type { Chunk } from "./documents";
+import { asText, type Chunk } from "./documents";
 
 export const VECTOR_INDEX = "doc_section_embedding";
-
-/** What gets embedded for a section. */
-export const asText = (c: Chunk) => `${c.title}\n${c.section}\n${c.text}`;
 
 export const fingerprint = (chunks: Chunk[]) =>
   createHash("sha256")

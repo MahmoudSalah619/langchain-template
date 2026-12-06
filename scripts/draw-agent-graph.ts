@@ -21,6 +21,13 @@ const onOff = (on: boolean) => (on ? "on" : "off");
 
 const START = "__start__";
 const END = "__end__";
+
+/** Where document vectors live. Without Memgraph, search builds them in memory on first use. */
+let VECTOR_STORE = "in-memory vectors";
+// <feature:memgraph>
+VECTOR_STORE = "Memgraph vector index";
+// </feature:memgraph>
+
 const code = (names: Iterable<string>) => [...names].map((n) => "`" + n + "`").join(", ") || "none";
 
 async function main() {
@@ -49,7 +56,7 @@ async function main() {
       `${tools.length} tools in ${Object.keys(toolGroups).length} groups · ${SKILLS.length} skills`,
       `loop guard · ${onOff(AI_CONFIG.guards.loop)} · ${LOOKUP_TOOLS.size} lookups`,
       `RAG · ${documents} documents · ${sections.length} sections`,
-      `${AI_CONFIG.embedding.provider} · ${AI_CONFIG.embedding.model} · Memgraph vector index`,
+      `${AI_CONFIG.embedding.provider} · ${AI_CONFIG.embedding.model} · ${VECTOR_STORE}`,
     ],
     finish: ["final reply with tools off", "pending calls answered not run"],
   };

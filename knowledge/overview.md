@@ -4,7 +4,7 @@
 
 The agent template is a starting point for building a chat agent with LangChain and LangGraph in a Next.js app. It comes with a working agent graph, tools, on-demand skills, document search (RAG) over Markdown files with a Memgraph vector index, guards that keep the agent on topic and honest, a streaming chat page, a terminal chat, evals and unit tests.
 
-The demo agent, Atlas, answers questions about the template itself from the documents in `knowledge/`. To build your own agent, copy the template, run `npm run init`, and replace the identity, documents, tools and skills.
+The demo agent, Atlas, answers questions about the template itself from the documents in `knowledge/`. To build your own agent, run `npx create-viktor-agent my-agent` (or `npm run init` in a clone), then replace the identity, documents, tools and skills.
 
 ## Folder layout
 
@@ -23,7 +23,8 @@ The demo agent, Atlas, answers questions about the template itself from the docu
 - `knowledge/`: the documents the agent searches.
 - `app/api/chat/route.ts`: the streaming chat endpoint.
 - `components/chat/`: the chat page, its state hook and a safe Markdown renderer.
-- `scripts/`: init, terminal chat, evals, document sync and graph drawing.
+- `scripts/`: terminal chat, evals, document sync and graph drawing.
+- `packages/create-viktor-agent/`: the setup CLI that creates a new agent from the template.
 - `evals/cases.ts` and `tests/`: behaviour checks against the real model, and unit tests.
 
 ## How a message flows

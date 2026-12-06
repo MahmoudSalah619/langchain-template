@@ -6,9 +6,11 @@
  * 3. Shared words, when embeddings can't be used (no API key, request failed).
  */
 import { AI_CONFIG, isEmbeddingConfigured } from "@/lib/agent/config";
-import { loadChunks, type Chunk } from "./documents";
+import { asText, loadChunks, type Chunk } from "./documents";
 import { embed } from "./embeddings";
-import { asText, searchGraph } from "./graph-store";
+// <feature:memgraph>
+import { searchGraph } from "./graph-store";
+// </feature:memgraph>
 
 export type SearchResult = { method: "memgraph" | "embeddings" | "keywords"; chunks: Chunk[] };
 
@@ -70,6 +72,7 @@ export async function searchDocs(query: string, limit: number = AI_CONFIG.rag.to
   if (isEmbeddingConfigured()) {
     try {
       const [q] = await embed([query]);
+      // <feature:memgraph>
       try {
         const found = await searchGraph(q, chunks, limit);
         if (found) return { method: "memgraph", chunks: found };
@@ -77,6 +80,7 @@ export async function searchDocs(query: string, limit: number = AI_CONFIG.rag.to
       } catch (err) {
         console.warn("[rag] Memgraph unavailable, searching in memory:", err instanceof Error ? err.message : err);
       }
+      // </feature:memgraph>
       const vectors = await getVectors(chunks);
       return { method: "embeddings", chunks: top(chunks.map((chunk, i) => ({ chunk, score: cosine(q, vectors[i]) }))) };
     } catch (err) {

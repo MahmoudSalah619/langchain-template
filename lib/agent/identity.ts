@@ -19,7 +19,9 @@ export const AGENT = {
     "how to build, configure, test and deploy a new agent from it",
     "LangChain and LangGraph questions as they apply to this template",
     "calculations about running an agent: model costs, tokens, call limits",
+    // <feature:demoTool>
     "this chat page itself, such as switching between light and dark mode",
+    // </feature:demoTool>
     "greetings, thanks and asking what the assistant can do",
   ],
   /** Typical things to refuse, so the guard and the model know where the line is. */
@@ -48,7 +50,9 @@ export const AGENT = {
     "How do I add a new tool?",
     "How does the RAG search work?",
     "What do the guards do?",
+    // <feature:demoTool>
     "Switch to dark mode",
+    // </feature:demoTool>
   ],
 } as const;
 

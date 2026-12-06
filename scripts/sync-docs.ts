@@ -8,7 +8,8 @@ import neo4j from "neo4j-driver";
 import { AI_CONFIG, isEmbeddingConfigured } from "../lib/agent/config";
 import { loadChunks } from "../lib/rag/documents";
 import { embed } from "../lib/rag/embeddings";
-import { VECTOR_INDEX, asText, fingerprint } from "../lib/rag/graph-store";
+import { asText } from "../lib/rag/documents";
+import { VECTOR_INDEX, fingerprint } from "../lib/rag/graph-store";
 
 const driver = neo4j.driver(
   process.env.MEMGRAPH_URI || "bolt://localhost:7687",

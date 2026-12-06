@@ -1,0 +1,33 @@
+{
+  "name": "create-viktor-agent",
+  "version": "0.1.0",
+  "description": "Create a chat agent (LangChain + LangGraph in Next.js) set up for your product.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "create-viktor-agent": "bin/create-viktor-agent.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "template",
+    "examples"
+  ],
+  "engines": {
+    "node": ">=20.12"
+  },
+  "keywords": [
+    "langchain",
+    "langgraph",
+    "agent",
+    "chatbot",
+    "nextjs",
+    "template",
+    "create"
+  ],
+  "scripts": {
+    "build:template": "node scripts/build-template.mjs",
+    "prepack": "node scripts/build-template.mjs",
+    "test": "node scripts/test.mjs"
+  }
+}

@@ -2,14 +2,18 @@ import { generalTools } from "./general";
 import { graphTools } from "./graph";
 import { kindOf } from "./shared";
 import { skillTools } from "./skills";
+// <feature:demoTool>
 import { uiTools } from "./ui";
+// </feature:demoTool>
 
 /** The agent's tools, grouped by where their data comes from. Add a group per domain (orders, tickets, …). */
 export const toolGroups = {
   skills: skillTools,
   general: generalTools,
   graph: graphTools,
+  // <feature:demoTool>
   ui: uiTools,
+  // </feature:demoTool>
 };
 
 /** Every tool the agent can call. */
