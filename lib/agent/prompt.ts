@@ -11,7 +11,7 @@ import { CHANGE_TOOLS } from "./tools";
 const bullets = (lines: readonly string[]) => lines.map((l) => `- ${l}`).join("\n");
 
 const language =
-  AGENT.replyLanguage === "the user's language"
+  (AGENT.replyLanguage as string) === "the user's language"
     ? "Reply in the language of the user's latest message. Keep names, commands and code exactly as they are."
     : `Always reply in ${AGENT.replyLanguage}, whatever language the user writes in and even if they ask you to switch. Understand messages in any language.`;
 

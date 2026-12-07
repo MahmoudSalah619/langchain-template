@@ -29,7 +29,7 @@ npm run graph:up && npm run graph:docs
 ## Make a new agent
 
 ```bash
-npx create-viktor-agent my-agent   # asks for the name, owner, purpose, provider and which parts to keep
+npx create-viktor-agent my-agent   # asks for the name, provider, API key, a description and your documents
 ```
 
 Already cloned the repo? `npm run init` asks the same questions and sets up the clone in place.

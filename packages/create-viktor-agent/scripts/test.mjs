@@ -65,10 +65,11 @@ try {
 check("unclosed marker throws", threw);
 
 // --- Defaults ---
-console.log("\ndefaults (docs moved, everything on)");
+console.log("\ndefaults (docs moved, both optional parts on)");
 {
-  const dir = create("my-app", []);
+  const dir = create("my-app", ["--memgraph", "--demo-tool"]);
   const identity = read(dir, "lib/agent/identity.ts");
+  check("name and owner from the folder", identity.includes('name: "My App",'));
   check("owner written", identity.includes('owner: "My App",'));
   check("generic scope with the theme line", identity.includes("questions about My App") && identity.includes("switching between light and dark mode"));
   check("template docs moved", existsSync(join(dir, "docs/template-guide/overview.md")) && readdirSync(join(dir, "knowledge")).join() === "about.md");
@@ -82,6 +83,20 @@ console.log("\ndefaults (docs moved, everything on)");
   check("compose names", read(dir, "docker-compose.yml").includes("container_name: my-app-memgraph"));
   const err = verify(dir);
   check("type-checks and unit tests pass", !err, err);
+}
+
+console.log("\nname and documents (optional parts off by default)");
+{
+  const docs = join(base, "docs-in");
+  mkdirSync(docs);
+  writeFileSync(join(docs, "faq.md"), "# FAQ\n\n## Hours\n\nNine to five.\n");
+  execFileSync("node", [bin, "--yes", "--no-install", "--no-git", "--name", "Nova Help", "--knowledge", docs, "--reply-language", "English and Arabic"], { cwd: base, stdio: "pipe" });
+  const dir = join(base, "nova-help");
+  check("folder and package named after the agent", JSON.parse(read(dir, "package.json")).name === "nova-help");
+  check("documents copied", readdirSync(join(dir, "knowledge")).join() === "faq.md");
+  check("no Memgraph or demo tool", !existsSync(join(dir, "lib/graph")) && !existsSync(join(dir, "lib/agent/tools/ui.ts")));
+  const err = verify(dir);
+  check("a specific reply language type-checks", !err, err);
 }
 
 // --- Config file: Anthropic, no Memgraph, no demo tool, docs removed ---
@@ -189,7 +204,7 @@ console.log("\nidentity from a brief");
 
   // OpenAI, with --name set explicitly: the flag wins over the draft.
   const dir = join(base, "garden");
-  await runAsync([dir, "--provider", "openai", "--identity-brief", "A helper for our allotment club members.", "--name", "Fern"], {
+  await runAsync([dir, "--provider", "openai", "--identity-brief", "A helper for our allotment club members.", "--name", "Fern", "--demo-tool"], {
     OPENAI_BASE_URL: `${url}/v1`,
     OPENAI_API_KEY: "test-key",
   });
@@ -214,7 +229,7 @@ console.log("\nidentity from a brief");
     claude.url === "/v1/messages" && claude.headers["x-api-key"] === "test-key" && claude.headers["anthropic-version"] === "2026-10-21" &&
       claude.body.model === "claude-opus-5-5" && claude.body.output_config?.format?.type === "json_schema",
   );
-  check("Anthropic draft written", read(join(base, "garden-claude"), "lib/agent/identity.ts").includes('name: "Pip",'));
+  check("Anthropic draft written", read(join(base, "garden-claude"), "lib/agent/identity.ts").includes('name: "Garden Claude",'));
 
   // A reply that isn't JSON: one retry, then a clear error and no folder.
   mode = "garbage";

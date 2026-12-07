@@ -8,9 +8,9 @@
 //   5. package.json, package-lock.json, docker-compose.yml: the project's name, and only what the features need.
 //   6. README.md for the new agent.
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
-import { API_KEY_VARS } from "./spec.mjs";
+import { API_KEY_VARS, markdownFiles, resolvePath } from "./spec.mjs";
 import { walk } from "./template.mjs";
 
 const TEXT_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".js", ".mjs", ".json", ".md", ".css", ".yml", ".yaml", ".example"]);
@@ -153,6 +153,14 @@ function placeTemplateDocs(dir, spec) {
   );
 }
 
+/** Copy the user's documents into knowledge/, in place of the placeholder. */
+function addKnowledge(dir, spec) {
+  if (!spec.knowledge) return;
+  const from = resolvePath(spec.knowledge);
+  if (spec.templateDocs !== "keep") rmSync(join(dir, "knowledge/about.md"), { force: true });
+  for (const f of markdownFiles(from)) copyFileSync(join(from, f), join(dir, "knowledge", f));
+}
+
 /** Uncomment (or set) `NAME=value` in .env.example, or comment it out. */
 function envLine(src, name, value, { active = true } = {}) {
   const re = new RegExp(`^#? ?${name}=.*$`, "m");
@@ -223,7 +231,7 @@ function writeReadme(dir, spec, pm) {
     "## Quick start",
     "",
     "```bash",
-    `cp .env.example .env.local      ${keyNote}`,
+    `cp -n .env.example .env.local   ${keyNote}`,
     run("dev").padEnd(31) + " # http://localhost:3000",
     "```",
     "",
@@ -235,7 +243,7 @@ function writeReadme(dir, spec, pm) {
     "## Make it yours",
     "",
     "1. **`lib/agent/identity.ts`**: scope (in and out), personality, reply language, greeting, suggestions.",
-    "2. **`knowledge/`**: your documents, one topic per file, `##` sections. Start with `knowledge/about.md`." +
+    "2. **`knowledge/`**: your documents, one topic per file, `##` sections." + (spec.knowledge ? "" : " Start with `knowledge/about.md`.") +
       (spec.features.memgraph ? ` Run \`${run("graph:docs")}\` after editing them.` : ""),
     `3. **\`lib/agent/tools/\`**: your tools, added to \`toolGroups\` in \`tools/index.ts\`.${spec.features.demoTool ? " Remove the demo `ui` group when you no longer need the example." : ""}`,
     "4. **`lib/agent/skills/`**: playbooks for multi-step request types.",
@@ -282,6 +290,7 @@ export function customize(dir, spec, { pm = "npm" } = {}) {
 
   // 2-6
   placeTemplateDocs(dir, spec);
+  addKnowledge(dir, spec);
   writeIdentity(dir, spec);
   writeEnvExample(dir, spec);
   writePackageFiles(dir, spec);
@@ -294,7 +303,7 @@ export function customize(dir, spec, { pm = "npm" } = {}) {
   if (leftover.length) throw new Error(`Feature markers left in: ${leftover.join(", ")}`);
 
   const notes = [];
-  if (spec.templateDocs !== "keep") notes.push("knowledge/about.md is a placeholder. Write your documents in knowledge/ (one topic per file, ## sections).");
+  if (spec.templateDocs !== "keep" && !spec.knowledge) notes.push("knowledge/about.md is a placeholder. Write your documents in knowledge/ (one topic per file, ## sections).");
   if (spec.provider === "ollama") notes.push(`Ollama: run \`ollama pull ${spec.model || "qwen3"}\` and \`ollama pull nomic-embed-text\` first.`);
   return notes;
 }

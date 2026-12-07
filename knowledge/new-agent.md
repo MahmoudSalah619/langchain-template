@@ -2,7 +2,7 @@
 
 ## Steps
 
-1. Create the project: run `npx create-viktor-agent my-agent`. It asks for the assistant's name, what it belongs to, its purpose, the model provider, whether to keep Memgraph and the demo `set_theme` tool, and what to do with the template's own documents (move them to `docs/template-guide/`, keep them, or delete them). For the identity, you either fill in each field yourself or describe the agent in a few lines and let the chosen model draft it for you to accept, revise or edit. Then it copies the template, applies the answers, installs dependencies and makes the first git commit. Add `--yes` with flags, or `--config agent.json`, to skip the questions.
+1. Create the project: run `npx create-viktor-agent my-agent`. It asks for the agent's name (also the project's name), the model provider, an API key, a few lines describing the agent (the model drafts the identity for you to accept, revise or edit; without a key you answer short questions instead) and a folder of Markdown documents. Then it copies the template, applies the answers, installs dependencies, makes the first git commit and offers to start chatting. Memgraph and the demo `set_theme` tool are off unless you pass `--memgraph` or `--demo-tool`. Add `--yes` with flags, or `--config agent.json`, to skip the questions.
 2. Cloned the repo instead (or used GitHub's "Use this template")? Run `npm install`, then `npm run init`: the same questions, applied to the clone in place.
 3. Copy `.env.example` to `.env.local` and add the API key for your provider (see the configuration document).
 4. Edit `lib/agent/identity.ts`: the in-scope and out-of-scope lists, personality, reply language, greeting and suggestions. The system prompt and the scope guard are built from these.

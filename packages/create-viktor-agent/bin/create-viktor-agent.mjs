@@ -12,7 +12,7 @@ import { parseArgs } from "node:util";
 import { customize, defaultLists, readIdentityLists } from "../src/customize.mjs";
 import { draftIdentity } from "../src/draft.mjs";
 import { Prompter } from "../src/prompts.mjs";
-import { API_KEY_VARS, DEFAULTS, DRAFT_MODELS, IDENTITY_FIELDS, PROVIDERS, checks, defaultPurpose, finalize, merge, slugify } from "../src/spec.mjs";
+import { API_KEY_VARS, DEFAULTS, DRAFT_MODELS, IDENTITY_FIELDS, PROVIDERS, checks, defaultPurpose, finalize, merge, slugify, titleCase } from "../src/spec.mjs";
 import { PACKAGE_DIR, copyTemplate, isTemplateDir, locateTemplate } from "../src/template.mjs";
 
 const pkg = JSON.parse(readFileSync(join(PACKAGE_DIR, "package.json"), "utf8"));
@@ -26,13 +26,13 @@ Usage
   npx create-viktor-agent --in-place [options]   Set up the current folder instead of copying
 
 Identity
-  --name <text>              Assistant name                         (default: ${DEFAULTS.name})
-  --owner <text>             What it belongs to: product, company or app
+  --name <text>              Assistant name; also names the folder  (default: from the folder)
+  --owner <text>             What it belongs to: product, company or app (default: the name)
   --purpose <text>           Completes "You are <name>, the assistant that ..."
   --identity-brief <text>    Describe the agent; the chosen model drafts the whole identity from it.
                              Needs the provider's API key in the environment (not for Ollama).
                              Fields you set with flags or --config win over the draft.
-  --time-zone <zone>         IANA time zone for the clock tool       (default: ${DEFAULTS.timeZone})
+  --time-zone <zone>         IANA time zone for the clock tool       (default: this machine's)
   --reply-language <text>    "the user's language" or e.g. "English"
 
 Model
@@ -44,8 +44,9 @@ Template parts
                                move   to docs/template-guide/ (default)
                                keep   in knowledge/, so the agent still answers about the template
                                remove delete them
-  --no-memgraph              Leave out Memgraph (Docker); search runs in memory
-  --no-demo-tool             Leave out the demo set_theme tool
+  --knowledge <folder>       Markdown documents to copy into knowledge/
+  --memgraph                 Include Memgraph (vector index in Docker); without it search runs in memory
+  --demo-tool                Include the demo set_theme tool
 
 Setup
   --config <file.json>       Read settings from a JSON file (see examples/agent.json)
@@ -72,6 +73,7 @@ function parse(argv) {
       "time-zone": { type: "string" },
       "reply-language": { type: "string" },
       docs: { type: "string" },
+      knowledge: { type: "string" },
       memgraph: { type: "boolean" },
       "demo-tool": { type: "boolean" },
       config: { type: "string" },
@@ -101,6 +103,7 @@ function specFromFlags(v) {
     timeZone: v["time-zone"],
     replyLanguage: v["reply-language"],
     templateDocs: v.docs?.toLowerCase(),
+    knowledge: v.knowledge,
     features: { memgraph: v.memgraph, demoTool: v["demo-tool"] },
   };
 }
@@ -152,8 +155,8 @@ function initGit(dir) {
   }
 }
 
-/** Set CHAT_PROVIDER and the key in .env.local (git-ignored by the template), keeping any other lines. */
-function saveKey(dir, provider, key) {
+/** Set CHAT_PROVIDER, CHAT_MODEL and the key (if any) in .env.local (git-ignored), keeping any other lines. */
+function saveEnv(dir, { provider, model }, key) {
   const file = join(dir, ".env.local");
   const keyVar = API_KEY_VARS[provider];
   let lines = existsSync(file) ? readFileSync(file, "utf8").split("\n") : ["# Local settings and secrets. Git-ignored; never commit this file."];
@@ -163,7 +166,8 @@ function saveKey(dir, provider, key) {
     else lines[i] = `${name}=${value}`;
   };
   set("CHAT_PROVIDER", provider);
-  set(keyVar, key);
+  if (model) set("CHAT_MODEL", model);
+  if (key) set(keyVar, key);
   lines = lines.filter((l, i) => l || i < lines.length - 1);
   writeFileSync(file, `${lines.join("\n")}\n`, { mode: 0o600 });
 }
@@ -190,7 +194,7 @@ const draftExtras = (s) => (s.features.demoTool ? [THEME_SCOPE] : []);
 async function writeIdentity(p, s, templateLists) {
   const keepTemplate = s.templateDocs === "keep";
   s.name = await p.text("Assistant name", s.name, checks.name);
-  s.owner = await p.text("What it belongs to (product, company or app)", s.owner, checks.owner);
+  s.owner = await p.text("What it belongs to (product, company or app)", s.owner || s.name, checks.owner);
   s.purpose = await p.text(`Purpose: "You are ${s.name}, the assistant that …"`, s.purpose || defaultPurpose(s.owner), checks.purpose);
   const generic = defaultLists(s);
   const pick = (key) => (s[key].length ? s[key] : keepTemplate || key === "personality" ? templateLists[key] : generic[key]);
@@ -200,6 +204,15 @@ async function writeIdentity(p, s, templateLists) {
   s.replyLanguage = await p.text('Reply language ("the user\'s language" or a language name)', s.replyLanguage, checks.replyLanguage);
   s.greeting = await p.text("Greeting", s.greeting || `Hi, I'm ${s.name}. How can I help?`, (v) => (v.trim() ? undefined : "Enter a greeting."));
   s.suggestions = await p.list("Suggested first messages on the chat page:", pick("suggestions"), checks.suggestions);
+}
+
+/** The few things a draft would otherwise supply. The rest gets defaults. */
+async function shortIdentity(p, s, templateLists) {
+  const generic = () => defaultLists({ ...s, owner: s.owner || s.name });
+  const pick = (key) => (s[key].length ? s[key] : s.templateDocs === "keep" ? templateLists[key] : generic()[key]);
+  s.purpose = await p.text(`Purpose: "${s.name} is the assistant that …"`, s.purpose || defaultPurpose(s.owner || s.name), checks.purpose);
+  s.inScope = await p.list("What it helps with:", pick("inScope"), checks.inScope);
+  s.outOfScope = await p.list("What it refuses:", pick("outOfScope"), checks.outOfScope);
 }
 
 function showDraft(d) {
@@ -221,18 +234,13 @@ ${list(d.suggestions)}
 `);
 }
 
-/** Brief → draft → review loop. Returns false if the user switches to writing it themselves. */
+/** Brief → draft → review loop. Returns false if the user writes it themselves instead. */
 async function briefIdentity(p, s, ctx) {
-  const keyVar = API_KEY_VARS[s.provider];
-  if (keyVar && !ctx.apiKey) {
-    ctx.apiKey = process.env[keyVar] || (await p.secret(`Paste your ${keyVar} (hidden; Enter to write the identity yourself instead):`));
-    if (!ctx.apiKey) return false;
-    ctx.pastedKey = !process.env[keyVar];
-  }
-  s.identityBrief ||= await p.paragraph(
-    "Describe the agent: who it's for, what it should and shouldn't help with, and how it should sound.",
-    "As many lines as you like; finish with an empty line.",
-  );
+  s.identityBrief ||= (await p.lines_(
+    `  Describe ${s.name}: who it's for, what it should and shouldn't help with, how it should sound.\n` +
+      "  Finish with an empty line, or press Enter now to answer short questions instead.\n  > ",
+  )).join("\n");
+  if (!s.identityBrief) return false;
 
   let previous;
   let feedback;
@@ -240,13 +248,13 @@ async function briefIdentity(p, s, ctx) {
     const model = s.model || DRAFT_MODELS[s.provider];
     process.stdout.write(`\n  Drafting with ${model}…\n`);
     try {
-      const { draft } = await draftIdentity({ provider: s.provider, model: s.model, apiKey: ctx.apiKey, brief: s.identityBrief, extras: draftExtras(s), previous, feedback });
-      previous = draft;
+      const { draft } = await draftIdentity({ provider: s.provider, model: s.model, apiKey: ctx.apiKey, brief: `The assistant's name is ${s.name}.\n${s.identityBrief}`, extras: draftExtras(s), previous, feedback });
+      previous = { ...draft, name: s.name };
     } catch (err) {
       console.log(`  ${err.message}`);
       const next = await p.choose("What now?", [
         { value: "retry", label: "Try again" },
-        { value: "write", label: "Write the identity myself" },
+        { value: "write", label: "Answer short questions instead" },
       ], "retry");
       if (next === "write") return false;
       continue;
@@ -267,12 +275,18 @@ async function briefIdentity(p, s, ctx) {
   }
 }
 
+/** Why a folder can't take a new project, or nothing. */
+const occupied = (folder) =>
+  existsSync(resolve(folder)) && readdirSync(resolve(folder)).length ? `${folder} isn't empty. Choose another name.` : undefined;
+
 async function ask(p, base, ctx) {
   const s = structuredClone(base);
+  s.name = await p.text("Agent name (also the project's name)", s.name || "Atlas", (v) =>
+    checks.name(v) ?? (ctx.inPlace || ctx.folder ? undefined : occupied(slugify(v) || "my-agent")),
+  );
 
-  p.heading("Model");
   s.provider = await p.choose(
-    "Which provider?",
+    "Which model provider?",
     [
       { value: "openrouter", label: "OpenRouter (one key, many models)" },
       { value: "openai", label: "OpenAI" },
@@ -281,40 +295,24 @@ async function ask(p, base, ctx) {
     ],
     s.provider,
   );
-  s.model = await p.text("Model id (Enter for the provider's default)", s.model, checks.model);
 
-  p.heading("Template parts");
-  s.templateDocs = await p.choose(
-    "The template's own documents in knowledge/ (they teach how the template works):",
-    [
-      { value: "move", label: "Move them to docs/template-guide/ and start knowledge/ fresh" },
-      { value: "keep", label: "Keep them, so the agent still answers questions about the template" },
-      { value: "remove", label: "Delete them" },
-    ],
-    s.templateDocs,
-  );
-  s.features.memgraph = await p.confirm("Include Memgraph (vector index in Docker; search works without it)?", s.features.memgraph);
-  s.features.demoTool = await p.confirm("Include the demo set_theme tool (an example of a tool that changes the page)?", s.features.demoTool);
-  ctx.templateLists = readIdentityLists(ctx.templateDir, { ...s.features, templateDocs: s.templateDocs === "keep" });
-
-  p.heading("Identity");
-  const mode = await p.choose(
-    "How do you want to set the agent's identity (name, scope, personality, greeting)?",
-    [
-      { value: "write", label: "Write it myself, field by field (each has a suggestion you can keep)" },
-      { value: "brief", label: `Describe it in a few lines and let ${s.model || DRAFT_MODELS[s.provider]} draft it` },
-    ],
-    s.identityBrief ? "brief" : "write",
-  );
-  if (mode === "write" || !(await briefIdentity(p, s, ctx))) await writeIdentity(p, s, ctx.templateLists);
-
-  let folder = ctx.folder;
-  if (!ctx.inPlace) {
-    p.heading("Project");
-    folder ??= await p.text("Project folder", slugify(s.owner) || "my-agent", (v) => (v.trim() ? undefined : "Enter a folder name."));
+  const keyVar = API_KEY_VARS[s.provider];
+  if (keyVar) {
+    if (process.env[keyVar]) {
+      ctx.apiKey = process.env[keyVar];
+      console.log(`  Using ${keyVar} from your environment.`);
+    } else {
+      ctx.apiKey = await p.secret(`${keyVar} (hidden, saved to .env.local; Enter to skip):`);
+      ctx.pastedKey = ctx.apiKey;
+    }
   }
-  if (ctx.pastedKey) ctx.saveKey = await p.confirm(`Save the key to ${ctx.inPlace ? "" : `${folder}/`}.env.local (git-ignored)?`, true);
-  return { spec: s, folder };
+
+  ctx.templateLists = readIdentityLists(ctx.templateDir, { ...s.features, templateDocs: s.templateDocs === "keep" });
+  const canDraft = !keyVar || ctx.apiKey;
+  if (!canDraft || !(await briefIdentity(p, s, ctx))) await shortIdentity(p, s, ctx.templateLists);
+
+  s.knowledge = await p.text("Folder of Markdown documents to answer from (Enter to skip)", s.knowledge, checks.knowledge);
+  return s;
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -330,15 +328,16 @@ async function main() {
   const config = flags.config ? readConfig(flags.config) : {};
   const fromFlags = specFromFlags(flags);
   let spec = merge(DEFAULTS, config, fromFlags);
-  let folder = folderArg;
+  const folder = folderArg;
+  // The name and the project's name are one thing: a folder argument supplies the name when none is given.
+  if (!spec.name && folder) spec.name = titleCase(basename(resolve(folder)));
   const ctx = { inPlace, folder, templateDir: inPlace ? process.cwd() : locateTemplate().root };
   if (inPlace && !isTemplateDir(ctx.templateDir)) throw new Error("This folder isn't a copy of the agent template (no lib/agent/identity.ts).");
 
   if (interactive) {
     const p = new Prompter();
     try {
-      ({ spec, folder } = await ask(p, spec, ctx));
-      if (!inPlace && flags.install === undefined) flags.install = await p.confirm(`Install dependencies with ${pm}?`, true);
+      spec = await ask(p, spec, ctx);
     } finally {
       p.close();
     }
@@ -348,21 +347,23 @@ async function main() {
     const apiKey = keyVar ? process.env[keyVar] : undefined;
     if (keyVar && !apiKey) throw new Error(`--identity-brief needs ${keyVar} in the environment to draft the identity.`);
     const explicit = explicitFields([config, fromFlags]);
+    if (spec.name) explicit.add("name");
     console.log(`Drafting the identity with ${spec.model || DRAFT_MODELS[spec.provider]}…`);
-    const { draft } = await draftIdentity({ provider: spec.provider, model: spec.model, apiKey, brief: spec.identityBrief, extras: draftExtras(spec) });
+    const { draft } = await draftIdentity({ provider: spec.provider, model: spec.model, apiKey, brief: spec.name ? `The assistant's name is ${spec.name}.\n${spec.identityBrief}` : spec.identityBrief, extras: draftExtras(spec) });
     for (const key of IDENTITY_FIELDS) if (!explicit.has(key)) spec[key] = draft[key];
   }
 
-  const target = inPlace ? process.cwd() : resolve(folder ?? (slugify(spec.owner) || "my-agent"));
-  const final = finalize(spec, basename(target));
+  const target = inPlace ? process.cwd() : resolve(folder ?? (slugify(spec.name) || "my-agent"));
+  const final = finalize(spec, inPlace ? spec.name : basename(target));
 
   if (inPlace) {
     const setUp = !JSON.parse(readFileSync(join(target, "package.json"), "utf8")).scripts?.init;
     if (setUp && !flags.yes) throw new Error("This folder is already set up (it has no init script). Pass --yes to apply the settings again.");
     console.log(`\nSetting up ${final.name} in ${target}`);
     const notes = customize(target, final, { pm });
-    if (ctx.saveKey) saveKey(target, final.provider, ctx.apiKey);
-    finish({ target, final, pm, notes, installed: true, keySaved: ctx.saveKey });
+    if (interactive) saveEnv(target, final, ctx.pastedKey);
+    finish({ target, final, pm, notes, installed: true, envSaved: interactive, ctx });
+    if (interactive && existsSync(join(target, "node_modules"))) await offerChat(target, final, pm, ctx);
     return;
   }
 
@@ -378,13 +379,15 @@ async function main() {
     rmSync(target, { recursive: true, force: true });
     throw err;
   }
-  if (ctx.saveKey) saveKey(target, final.provider, ctx.apiKey);
+  if (interactive) saveEnv(target, final, ctx.pastedKey);
   console.log(`Copied ${count} files and applied your settings.`);
 
   const install = flags.install ?? true;
+  let installed = false;
   if (install) {
     console.log(`\nInstalling dependencies with ${pm}…`);
-    if (!run(pm, ["install"], target)) notes.push(`Installing failed. Run \`${pm} install\` in the project to try again.`);
+    installed = run(pm, ["install"], target);
+    if (!installed) notes.push(`Installing failed. Run \`${pm} install\` in the project to try again.`);
     // The drawn graph lists the tools; redraw it for the chosen features. Offline, no API key needed.
     else if (!runScript(pm, "agent:graph", target)) notes.push("Couldn't redraw docs/agent-graph.md; run the agent:graph script later.");
   }
@@ -392,18 +395,30 @@ async function main() {
     const note = initGit(target);
     if (note) notes.push(note);
   }
-  finish({ target, final, pm, notes, installed: install, keySaved: ctx.saveKey });
+  finish({ target, final, pm, notes, installed, envSaved: interactive, ctx });
+  if (interactive && installed) await offerChat(target, final, pm, ctx);
 }
 
-function finish({ target, final, pm, notes, installed, keySaved }) {
+/** Open the terminal chat right away, when the provider has what it needs. */
+async function offerChat(target, final, pm, ctx) {
+  if (API_KEY_VARS[final.provider] && !ctx.apiKey) return;
+  const p = new Prompter();
+  const yes = await p.confirm(`\nChat with ${final.name} now?`, true);
+  p.close();
+  if (yes) run(pm, ["run", "chat"], target);
+}
+
+function finish({ target, final, pm, notes, installed, envSaved, ctx }) {
   const cd = relative(process.cwd(), target);
   const runCmd = (s) => (pm === "npm" ? `npm run ${s}` : `${pm} ${s}`);
   console.log("\nDone. Next:\n");
   if (cd) console.log(`  cd ${cd.includes(" ") ? JSON.stringify(cd) : cd}`);
   if (!installed) console.log(`  ${pm} install`);
-  if (keySaved) {
-    if (final.provider === "anthropic") console.log("  # add OPENROUTER_API_KEY to .env.local for document search");
-  } else if (final.provider !== "ollama") console.log("  cp .env.example .env.local   # add your API key");
+  const keyVar = API_KEY_VARS[final.provider];
+  if (keyVar && !envSaved) console.log(`  cp -n .env.example .env.local   # add ${keyVar}`);
+  else if (keyVar && !ctx.apiKey) console.log(`  # add ${keyVar} to .env.local`);
+  else if (keyVar && !ctx.pastedKey) console.log(`  # keep ${keyVar} in your environment, or add it to .env.local`);
+  if (envSaved && final.provider === "anthropic") console.log("  # add OPENROUTER_API_KEY to .env.local for document search");
   console.log(`  ${runCmd("dev")}\n`);
   console.log(`Then shape ${final.name} in lib/agent/identity.ts, knowledge/, lib/agent/tools/ and evals/cases.ts.`);
   for (const n of notes) console.log(`Note: ${n}`);

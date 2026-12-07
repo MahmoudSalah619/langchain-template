@@ -1,6 +1,10 @@
 // The agent specification: every value a new project can be set up with, its default, and its check.
 // Sources, later ones winning: defaults, a JSON file (--config), command-line flags, the interactive prompts.
 
+import { readdirSync } from "node:fs";
+import { homedir } from "node:os";
+import { resolve } from "node:path";
+
 /** The template's own values. Text equal to these is what gets replaced. */
 export const TEMPLATE_VALUES = {
   name: "Atlas",
@@ -31,17 +35,17 @@ export const IDENTITY_FIELDS = ["name", "owner", "purpose", "inScope", "outOfSco
 export const DOC_MODES = ["move", "keep", "remove"];
 
 export const DEFAULTS = {
-  /** The assistant's name. */
-  name: "Atlas",
-  /** What it belongs to: a product, company or app. */
-  owner: "My App",
+  /** The assistant's name, also used for the project folder and package. Taken from the folder when empty. */
+  name: "",
+  /** What it belongs to: a product, company or app. The name when empty. */
+  owner: "",
   /** Completes "You are {name}, the assistant that …". Derived from the owner when empty. */
   purpose: "",
   /** Chat model provider, written to .env.example as CHAT_PROVIDER. */
   provider: "openrouter",
   /** A model id for that provider (CHAT_MODEL). Empty keeps the provider's default from config.ts. */
   model: "",
-  timeZone: "UTC",
+  timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
   /** "the user's language", or a language name such as "English". */
   replyLanguage: "the user's language",
   /** Optional lists for identity.ts. Left empty, they get defaults that fit the owner (personality keeps the template's). */
@@ -54,13 +58,23 @@ export const DEFAULTS = {
   identityBrief: "",
   /** The template's own documents in knowledge/: move to docs/template-guide/, keep, or remove. */
   templateDocs: "move",
+  /** A folder of Markdown documents to copy into knowledge/. */
+  knowledge: "",
   features: {
     /** Memgraph vector index and graph tools (Docker). Without it, search runs in memory. */
-    memgraph: true,
+    memgraph: false,
     /** The demo set_theme tool, an example of a tool that changes the page. */
-    demoTool: true,
+    demoTool: false,
   },
 };
+
+/** "my-agent" -> "My Agent", for a name taken from a folder. */
+export const titleCase = (text) => slugify(text).split("-").filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+
+/** "~/docs" -> an absolute path. */
+export const resolvePath = (p) => resolve(p.replace(/^~(?=$|\/)/, homedir()));
+
+export const markdownFiles = (dir) => readdirSync(dir).filter((f) => f.endsWith(".md"));
 
 /** Lowercase, dash-separated, safe as an npm package name and a folder. */
 export function slugify(text) {
@@ -95,6 +109,13 @@ export const checks = {
   },
   replyLanguage: nonEmpty("a reply language"),
   templateDocs: (v) => (DOC_MODES.includes(v) ? undefined : `Use one of: ${DOC_MODES.join(", ")}.`),
+  knowledge: (v) => {
+    if (!v) return;
+    try {
+      if (markdownFiles(resolvePath(v)).length) return;
+    } catch {}
+    return `No Markdown (.md) files in ${v}.`;
+  },
   // The fixed out-of-scope reply names the first two in-scope topics.
   inScope: stringList(2, "inScope"),
   outOfScope: stringList(1, "outOfScope"),
@@ -119,13 +140,15 @@ export const defaultPurpose = (owner) => `helps ${owner}'s users with questions 
 /** Fill derived values and check everything. Throws one error listing every problem. */
 export function finalize(spec, projectName) {
   const s = merge(DEFAULTS, spec);
-  for (const k of ["name", "owner", "purpose", "model", "greeting", "replyLanguage", "identityBrief"]) s[k] = String(s[k] ?? "").trim();
+  for (const k of ["name", "owner", "purpose", "model", "greeting", "replyLanguage", "identityBrief", "knowledge"]) s[k] = String(s[k] ?? "").trim();
+  s.name ||= "Atlas";
+  s.owner ||= s.name;
   s.purpose ||= defaultPurpose(s.owner);
   s.greeting ||= `Hi, I'm ${s.name}. How can I help?`;
   s.projectName = slugify(projectName || s.owner) || "my-agent";
 
   const problems = [];
-  for (const key of ["name", "owner", "purpose", "provider", "model", "timeZone", "replyLanguage", "templateDocs", "inScope", "outOfScope", "personality", "suggestions"]) {
+  for (const key of ["name", "owner", "purpose", "provider", "model", "timeZone", "replyLanguage", "templateDocs", "knowledge", "inScope", "outOfScope", "personality", "suggestions"]) {
     const err = checks[key](s[key]);
     if (err) problems.push(`${key}: ${err}`);
   }

@@ -8,16 +8,17 @@ npm create viktor-agent@latest my-agent
 npx create-viktor-agent my-agent
 ```
 
-It asks for:
+It asks:
 
-- the model provider (OpenRouter, OpenAI, Anthropic or Ollama) and, optionally, a model id;
-- what to do with the template's own documents in `knowledge/`: move them to `docs/template-guide/`, keep them, or delete them;
-- whether to include Memgraph (a vector index in Docker; search works without it) and the demo `set_theme` tool;
-- the agent's identity, in one of two ways:
-  - **Write it yourself:** name, owner, purpose, what it helps with and refuses, personality rules, reply language, greeting and suggested first messages. Each field comes with a suggestion you can keep with Enter.
-  - **Describe it in a few lines:** the chosen provider drafts every field from your brief (drafting models: `z-ai/glm-5.3-flash` on OpenRouter, `gpt-5-mini` on OpenAI, `claude-opus-5-5` on Anthropic, `qwen3` on Ollama, or the model you picked). You see the draft and can accept it, ask for changes, or edit any field. It uses the provider's key from the environment, or asks you to paste one (hidden), and can save it to the new project's `.env.local`.
+1. **Agent name**, which also names the folder and package.
+2. **Model provider**: OpenRouter, OpenAI, Anthropic or Ollama.
+3. **API key** (hidden, Enter to skip). A pasted key is saved to `.env.local` (git-ignored).
+4. **Describe the agent** in a few lines; the model drafts its identity, and you accept it, ask for changes or edit any field. Without a key (or if you press Enter), it asks for the purpose, what it helps with and what it refuses.
+5. **Folder of Markdown documents** to answer from (Enter to skip).
 
-Then it copies the template, applies the answers, installs dependencies, redraws `docs/agent-graph.md` and makes the first git commit.
+Then it copies the template, installs dependencies, makes the first git commit and offers to start the terminal chat.
+
+Everything else has a default and a flag: the provider's default model (`--model`), the template's documents moved to `docs/template-guide/` (`--docs`), no Memgraph (`--memgraph`), no demo tool (`--demo-tool`), this machine's time zone (`--time-zone`).
 
 ## Without prompts
 
@@ -25,7 +26,7 @@ Then it copies the template, applies the answers, installs dependencies, redraws
 npx create-viktor-agent my-agent --yes \
   --name Juno --owner "Acme Billing" \
   --purpose "helps Acme Billing customers understand invoices, plans and payments" \
-  --provider anthropic --docs remove --no-memgraph --no-demo-tool
+  --provider anthropic --docs remove
 
 npx create-viktor-agent my-agent --config agent.json --yes
 
@@ -49,8 +50,9 @@ In a clone of the template repo, `npm run init` runs the same setup on the clone
 | Scope and suggestions | `lib/agent/identity.ts`. The template's lists describe the template itself, so unless you keep its documents, they're replaced with lists about your owner (or the ones from your config file). |
 | Provider and model | `.env.example`: `CHAT_PROVIDER`, the right API key line, `CHAT_MODEL`. A key you pasted goes to `.env.local` (mode 600, git-ignored), if you agree. |
 | Template documents | `knowledge/` gets a placeholder `about.md`; the eval cases that ask about the template are dropped |
-| `--no-memgraph` | Removes `lib/graph`, `lib/rag/graph-store.ts`, the sync script, Docker Compose, `neo4j-driver`, the `graph:*` scripts and the Memgraph settings. `list_documents` and search read the files instead. |
-| `--no-demo-tool` | Removes `set_theme`, its eval cases, and its scope line and suggestion |
+| Without `--memgraph` | Removes `lib/graph`, `lib/rag/graph-store.ts`, the sync script, Docker Compose, `neo4j-driver`, the `graph:*` scripts and the Memgraph settings. `list_documents` and search read the files instead. |
+| Without `--demo-tool` | Removes `set_theme`, its eval cases, and its scope line and suggestion |
+| Documents folder | Its `.md` files are copied into `knowledge/` |
 | Project name | `package.json`, `package-lock.json`, Docker Compose names, a new `README.md` |
 
 ## Maintaining the template
