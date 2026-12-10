@@ -1,0 +1,335 @@
+2026-10-29T13:16:41.821+0300 | nour | Sprint:  -> Sprint 1
+2026-10-29T13:16:42.145+0300 | nour | Rank:  -> Ranked higher
+2026-10-29T13:48:31.720+0300 | nour | Rank:  -> Ranked higher
+2026-10-29T13:49:47.234+0300 | nour | summary: AI Projects -> Chatbot
+2026-10-29T13:51:12.660+0300 | nour | IssueParentAssociation: None -> US-74
+2026-11-01T13:56:50.130+0200 | nour | Rank:  -> Ranked higher
+2026-11-01T14:46:52.128+0200 | nour | assignee: None -> Evon Abdallah
+2026-11-01T23:00:37.471+0200 | unknown | Sprint: Sprint 1 -> Sprint 1, Sprint 3
+2026-11-02T11:34:46.650+0200 | nour | Rank:  -> Ranked higher
+2026-11-02T11:34:50.083+0200 | nour | Sprint: Sprint 1, Sprint 3 -> Sprint 1, Sprint 2
+2026-11-03T13:45:24.370+0200 | nour | status: To Do -> PO in Progress
+2026-11-03T13:45:30.265+0200 | nour | status: PO in Progress -> Design in Progress
+2026-11-03T13:45:36.009+0200 | nour | status: Design in Progress -> PO Design Review
+2026-11-03T13:45:41.769+0200 | nour | status: PO Design Review -> Ready for Grooming
+2026-11-03T13:46:04.706+0200 | nour | description: None -> test
+2026-11-03T13:46:07.588+0200 | nour | status: Ready for Grooming -> Ready for Development
+2026-11-03T13:46:14.768+0200 | nour | status: Ready for Development -> Full-Stack in Progress
+2026-11-03T13:46:23.422+0200 | nour | status: Full-Stack in Progress -> Design Review
+2026-11-03T13:46:27.407+0200 | nour | status: Design Review -> QC Review
+2026-11-03T13:46:30.623+0200 | nour | status: QC Review -> PO Review
+2026-11-03T13:46:45.231+0200 | nour | status: PO Review -> To Do
+2026-11-04T14:13:11.228+0200 | Evon Abdallah | summary: Chatbot -> Chatbot|
+2026-11-04T14:13:16.520+0200 | Evon Abdallah | summary: Chatbot| -> Chatbot|US-CB-01 — Start Conversation & Language Handling
+2026-11-04T14:13:41.119+0200 | Evon Abdallah | summary: Chatbot|US-CB-01 — Start Conversation & Language Handling -> Chatbot|US-01 — Start Conversation & Language Handling
+2026-11-04T14:38:18.252+0200 | Evon Abdallah | description: test -> h1. *US-CB-01 — Start Conversation & Language Handling*
+
+h2. *1. Title*
+
+Start Chatbot Conversation and Handle Multiple Languages
+
+h2. *2. User Story*
+
+As a Forsa customer,
+
+I want to communicate with the chatbot in English, Arabic, or Franco-Arabic,
+
+So that I can ask questions naturally and receive understandable responses in the appropriate language without translating or rephrasing my messages.
+
+h2. *3. Business Goal*
+
+* Provide a multilingual self-service experience.
+* Reduce repetitive inquiries handled by Customer Support.
+* Improve customer accessibility and engagement.
+* Ensure consistent communication across supported languages.
+* Allow customers to resume active conversations after temporarily closing or killing the Forsa application.
+
+h2. *4. Acceptance Criteria*
+
+h3. *4.1 Main Flow – Happy Scenario*
+
+*AC 1 – Open Chatbot and Display Initial Welcome Message*
+
+Given that the customer opens the chatbot,
+
+When the chat screen loads,
+
+Then:
+
+* The chatbot displays its initial welcome message based on the language currently selected in the Forsa mobile application.
+* If the Forsa application language is English, the welcome message is displayed in English.
+* If the Forsa application language is Arabic, the welcome message is displayed in Arabic.
+* The chatbot displays the following quick options:
+
+# About Forsa
+# Account Activation & Activation Points
+# Fees & Charges
+# Installment Payments & Payment Methods
+# Clearance Certificate & Debt Statement
+# Offers & Discounts
+# Complaints & Customer Service
+# Shopping & Merchants
+
+Free text option 
+
+* The customer can select any quick option or enter a free-text message.
+* The message input field and Send button are displayed.
+
+*AC 2 – Detect the Language of the Customer's First Message*
+
+Given that the customer has opened the chatbot and the initial welcome message has been displayed,
+
+When the customer sends the first message,
+
+Then:
+
+* The chatbot detects the language used in the customer's message.
+* The chatbot responds according to the detected language:
+** *English:* Responds in English.
+** *Arabic:* Responds in Arabic.
+** *Franco-Arabic:* Responds in Arabic script.
+* The chatbot's response language does not depend on the language selected in the Forsa mobile application once the customer has sent the first message.
+
+*AC 3 – English Language Detection*
+
+Given that the customer enters a message in English,
+
+When the customer sends the message,
+
+Then:
+
+* The system detects English as the message language.
+* The chatbot responds in English.
+* English messages and responses are displayed from left to right (LTR).
+
+*AC 4 – Arabic Language Detection*
+
+Given that the customer enters a message in Arabic script,
+
+When the customer sends the message,
+
+Then:
+
+* The system detects Arabic as the message language.
+* The chatbot responds in Arabic.
+* Arabic messages and responses are displayed from right to left (RTL).
+* Arabic text alignment is maintained consistently throughout the conversation.
+
+*AC 5 – Franco-Arabic Language Detection*
+
+Given that the customer enters a message using Franco-Arabic (Arabic written using Latin characters and numbers),
+
+When the customer sends the message,
+
+Then:
+
+* The system identifies the message as Franco-Arabic.
+* The chatbot responds in Arabic script.
+* The response is displayed from right to left (RTL).
+
+Example:
+
+* Customer message: "ezay a3mel account?"
+* Expected chatbot response: Arabic script.
+
+*AC 6 – Language Detection for Subsequent Messages*
+
+Given that the customer is already in an active conversation,
+
+When the customer sends another message,
+
+Then:
+
+* The system detects the language of the latest customer message independently.
+* The chatbot responds according to the language detected in that latest message.
+* English messages receive English responses.
+* Arabic messages receive Arabic responses.
+* Franco-Arabic messages always receive responses in Arabic script.
+* Previous messages remain unchanged in their original language and alignment.
+
+*AC 7 – Mixed-Language Messages*
+
+Given that the customer sends a message containing a mixture of English and Arabic,
+
+When the customer sends the message,
+
+Then:
+
+* The chatbot responds using the language that represents the majority of the message.
+* If the language cannot be determined, Arabic is used as the default response language.
+
+*AC 8 – Close or Kill the Forsa Application During an Active Conversation*
+
+Given that the customer has an active chatbot conversation,
+
+When the customer closes or kills the Forsa mobile application,
+
+Then:
+
+* The active chatbot conversation is retained.
+* Closing or killing the application does not automatically terminate the chatbot session.
+* The conversation remains subject to the session expiration rules defined in US-CB-03.
+
+*AC 9 – Reopen the Chatbot Before Session Expiration*
+
+Given that the customer previously closed or killed the Forsa application while having an active chatbot conversation,
+
+And the chatbot session has not expired,
+
+When the customer reopens the Forsa application and accesses the chatbot,
+
+Then:
+
+* The chatbot restores the customer's previous active conversation.
+* Previous customer messages and chatbot responses remain available.
+* The customer can continue the conversation from where they left off.
+* The remaining session time is maintained and is not reset by reopening the application.
+
+*AC 10 – Reopen the Chatbot After Session Expiration*
+
+Given that the customer previously closed or killed the Forsa application during a chatbot conversation,
+
+And the chatbot session has expired,
+
+When the customer reopens the chatbot,
+
+Then:
+
+* The previous conversation is considered expired and cannot be resumed.
+* The chatbot starts a new conversation.
+* The initial welcome message follows the language currently selected in the Forsa mobile application.
+* A new session starts according to the rules defined in US-CB-03.
+
+h3. *4.2 Edge Cases & Validation Errors*
+
+h3. *AC 11 – Unsupported Language*
+
+Given that the customer enters a message in a language other than English, Arabic, or Franco-Arabic,
+
+When the customer sends the message,
+
+Then the chatbot displays:
+
+* Title: Language not supported
+* Subtitle: Sorry, I couldn't understand your question. Could you please rephrase it or select one of the available topics so I can assist you?
+* The main menu topics must be displayed to the customer.
+
+* The customer can select a topic or tap Type Again to enter another message.
+
+h3. *AC 12 – Empty or Unclear Message*
+
+Given that the customer enters an empty message or a message containing only emojis, symbols, or numbers without meaningful text (any unclear message)
+
+When the customer sends the message,
+
+Then the chatbot displays:
+
+* Title: Message not clear
+* Subtitle: Sorry, I couldn't understand your question. Could you please rephrase it or select one of the available topics so I can assist you?
+
+* The main menu topics must be displayed to the customer.
+* The customer can select a topic or tap Type Again to rephrase and submit another message.
+
+h3. *AC 13 – Chatbot Service Unavailable*
+
+Given that the chatbot service is unavailable or the connection is interrupted,
+
+When the customer opens the chatbot or sends a message,
+
+Then the chatbot displays the following message:
+
+* Title: Chat unavailable
+* Subtitle: We could not connect right now. Please check your connection and try again.
+* Button: Retry
+
+* The customer can retry the request.
+* The system must prevent duplicate messages when a request is retried.
+* The original message should remain available for retry without requiring the customer to retype it.
+
+
+
+h2. *5. Business Rules & Behaviors*
+
+# The chatbot supports English, Arabic, and Franco-Arabic customer messages.
+# The initial welcome message must follow the language selected in the Forsa mobile application.
+# After the customer sends the first message, the chatbot must detect the language of that message and respond accordingly.
+# For subsequent messages, the chatbot must detect the language of each latest customer message and respond accordingly.
+# English messages receive English responses.
+# Arabic messages receive Arabic responses.
+# Franco-Arabic messages always receive responses in Arabic script.
+# Language detection must be performed independently for every customer message.
+# If the customer switches languages during an active conversation, the chatbot must follow the language of the latest message.
+# Arabic messages and responses must support RTL alignment, while English messages and responses must support LTR alignment.
+# Previous messages must retain their original text and display alignment when the customer switches languages.
+# If the customer closes or kills the Forsa application, the active chatbot conversation must remain retained until the session expires.
+# Reopening the application before session expiration must restore the previous conversation without resetting the remaining session time.
+# Reopening the chatbot after session expiration must start a new conversation with a welcome message based on the current Forsa application language.
+# Every conversation must be logged with its detected language.
+# Language detection must support commonly used Egyptian Arabic expressions and Franco-Arabic writing patterns.
+# The system must preserve the original customer message text for conversation history.
+# If language detection fails but the message is otherwise understandable, Arabic must be used as the default response language.
+# *Session duration and expiration behavior must follow US-CB-03.*
+# *The chatbot must answer using approved content only, as defined in US-CB-02.*
+
+h2. *6. Content Reference*
+
+*Welcome Message*
+
+English: Hi, I'm Forsa's assistant. How can I help you today?
+
+*Quick Options*
+
+* Offers
+* Complaint
+* Ask a Question
+
+*Language Not Supported*
+
+* Title: Language not supported
+* Subtitle: Sorry, I couldn't understand your question. Could you please rephrase it or select one of the available topics so I can assist you?
+* Button: Type Again
+
+*Message Not Clear*
+
+* Title: Message not clear
+* Subtitle: Sorry, I couldn't understand your question. Could you please rephrase it or select one of the available topics so I can assist you?
+* Button: Type Again
+
+*Chat Unavailable*
+
+* Title: Chat unavailable
+* Subtitle: We could not connect right now. Please check your connection and try again.
+* Button: Retry
+
+h2. *7. Design*
+
+Figma Link: [To be provided]
+
+h2. *8. Notes & Open Questions*
+
+# Confirm the exact maximum message(1000 characters) length with the technical team.
+# Confirm the language detection approach and accuracy requirements for Franco-Arabic.
+# Validate language detection using real Egyptian customer messages.
+# Confirm whether the welcome message should be displayed every time the customer opens the chatbot or only when a new conversation starts.
+# Confirm the technical approach for retaining and restoring the active conversation after the application is closed or killed.
+# Confirm whether the chatbot is accessible inside the Forsa application only or through additional channels.
+# Voice input and unsupported languages are out of scope for MVP.
+
+* The chatbot displays its initial welcome message based on the language selected in the Forsa mobile application.
+* After the customer sends the first message, the chatbot detects the language used and responds accordingly:
+** English: Responds in English.
+** Arabic: Responds in Arabic.
+** Franco-Arabic: Responds in Arabic script.
+* *The chatbot maintains the language used in the customer's latest message for all subsequent responses. Franco-Arabic messages are always answered in Arabic.*
+* If the customer closes or kills the Forsa application, the active conversation is retained and restored when the customer reopens the chatbot, provided the session has not expired.
+* If the session has expired, the customer must start a new conversation.
+
+h2. *9. Change Request*
+
+Current State: [To be completed]
+
+To Be: [To be completed]
+2026-11-05T12:47:35.317+0200 | nour | summary: Chatbot|US-01 — Start Conversation & Language Handling -> Chatbot | Start Conversation & Language Handling
+2026-11-08T13:35:34.580+0200 | Evon Abdallah | status: To Do -> PO in Progress
+2026-11-08T14:00:33.858+0200 | Evon Abdallah | status: PO in Progress -> Design in Progress
+2026-11-08T15:16:09.105+0200 | nour | Rank:  -> Ranked higher

@@ -1,0 +1,10 @@
+[
+  { "id": "about", "label": { "en": "About Forsa", "ar": "نبذة عن فرصة" } },
+  { "id": "activation", "label": { "en": "Account Activation & Activation Points", "ar": "تفعيل الحساب ونقاط التفعيل" } },
+  { "id": "fees", "label": { "en": "Fees & Charges", "ar": "الرسوم والمصروفات" } },
+  { "id": "installments", "label": { "en": "Installment Payments & Payment Methods", "ar": "الأقساط وطرق السداد" } },
+  { "id": "documents", "label": { "en": "Clearance Certificate & Debt Statement", "ar": "شهادة المخالصة وشهادة المديونية" } },
+  { "id": "offers", "label": { "en": "Offers & Discounts", "ar": "العروض والخصومات" } },
+  { "id": "support", "label": { "en": "Complaints & Customer Service", "ar": "الشكاوى وخدمة العملاء" } },
+  { "id": "shopping", "label": { "en": "Shopping & Merchants", "ar": "الشراء والتجار" } }
+]

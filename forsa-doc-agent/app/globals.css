@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+:root {
+  /* Forsa brand colors, taken from forsaegypt.com. */
+  --background: #f4fcfa;
+  --foreground: #072040;
+  --surface: #eaf8f5;
+  --line: #d3ece7;
+  --muted: #5b6b7f;
+  --accent: #299e8f;
+  --card: #ffffff;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-card: var(--card);
+  /* Fixed brand colors that don't change with the theme (the header is always white, like the site's). */
+  --color-brand: #3ebdac;
+  --color-brand-hover: #36a69b;
+  --color-brand-soft: #eaf8f5;
+  --color-ink: #072040;
+  --font-sans: var(--font-poppins), var(--font-arabic);
+  --font-mono: var(--font-geist-mono);
+}
+
+/* Dark follows the system unless a theme was chosen (data-theme on <html>, set by the set_theme tool). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --background: #061a33;
+    --foreground: #eef6f5;
+    --surface: #0b2d5a;
+    --line: #17385f;
+    --muted: #9fb3c8;
+    --accent: #3ebdac;
+    --card: #08223f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+    --background: #061a33;
+    --foreground: #eef6f5;
+    --surface: #0b2d5a;
+    --line: #17385f;
+    --muted: #9fb3c8;
+    --accent: #3ebdac;
+    --card: #08223f;
+  color-scheme: dark;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-poppins), var(--font-arabic), system-ui, sans-serif;
+}
+
+/* In the components layer so Tailwind utilities can override it. */
+@layer components {
+  .input {
+    width: 100%;
+    border-radius: 0.75rem;
+    border: 1.5px solid color-mix(in srgb, #3ebdac 45%, var(--line));
+    background: var(--card);
+    padding: 0.7rem 0.9rem;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .input:focus {
+    border-color: #3ebdac;
+    box-shadow: 0 0 0 3px color-mix(in srgb, #3ebdac 25%, transparent);
+  }
+}
+
+/*
+ * Every button: a pointer cursor, a 1px lift on hover and a small press when clicked.
+ * Unlayered on purpose, so it wins over Tailwind's transition-colors and keeps the colour fades too.
+ */
+button {
+  transition-property: color, background-color, border-color, box-shadow, opacity, translate, scale;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+button:not(:disabled) {
+  cursor: pointer;
+}
+button:not(:disabled):hover {
+  translate: 0 -1px;
+}
+button:not(:disabled):active {
+  translate: 0 0;
+  scale: 0.96;
+}
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):hover,
+  button:not(:disabled):active {
+    translate: none;
+    scale: none;
+  }
+}
+
+/*
+ * Chat messages take their own direction (components/chat/message-text.tsx). Arabic needs more line height
+ * than Latin text, its own typeface first (so punctuation and digits match the letters), and no italics:
+ * browsers fake a slant on Arabic letters, which makes them hard to read. Emphasis is bold instead.
+ */
+.message-text {
+  overflow-wrap: anywhere;
+}
+.message-text[dir="rtl"] {
+  font-family: var(--font-arabic), var(--font-poppins), system-ui, sans-serif;
+  font-size: 1.0625em;
+  line-height: 1.9;
+  text-align: start;
+}
+.message-text[dir="rtl"] em {
+  font-style: normal;
+  font-weight: 600;
+}
+.message-text[dir="rtl"] li::marker {
+  font-family: var(--font-arabic), var(--font-poppins), sans-serif;
+}
+.message-text[dir="rtl"] bdi,
+.message-text[dir="rtl"] code {
+  font-family: var(--font-poppins), system-ui, sans-serif;
+  font-size: 0.92em;
+}
