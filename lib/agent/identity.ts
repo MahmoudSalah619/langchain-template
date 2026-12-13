@@ -54,6 +54,16 @@ export const AGENT = {
     "Switch to dark mode",
     // </feature:demoTool>
   ],
+  /** The same greeting and suggestions, shown when the page is set to Arabic. */
+  greetingAr: "مرحباً، أنا Atlas. اسألني كيف يعمل هذا القالب أو كيف تبني وكيلك منه.",
+  suggestionsAr: [
+    "كيف أضيف أداة جديدة؟",
+    "كيف يعمل البحث بتقنية RAG؟",
+    "ما وظيفة الحواجز الوقائية؟",
+    // <feature:demoTool>
+    "بدّل إلى الوضع الداكن",
+    // </feature:demoTool>
+  ],
 } as const;
 
 /** The fixed reply for anything out of scope. Deterministic on purpose: no model call decides its wording. */

@@ -8,6 +8,8 @@ import { z } from "zod";
 export const clientStateSchema = z
   .object({
     theme: z.enum(["light", "dark"]).optional(),
+    /** The language the page is set to (the navbar's EN / عربي button). */
+    lang: z.enum(["en", "ar"]).optional(),
   })
   .default({});
 

@@ -12,7 +12,7 @@ const bullets = (lines: readonly string[]) => lines.map((l) => `- ${l}`).join("\
 
 const language =
   (AGENT.replyLanguage as string) === "the user's language"
-    ? "Reply in the language of the user's latest message. Keep names, commands and code exactly as they are."
+    ? "Reply in the language of the user's latest message. Keep names, commands and code exactly as they are. If the message has no language of its own (only emojis or numbers), use the page's lang from the <context> note."
     : `Always reply in ${AGENT.replyLanguage}, whatever language the user writes in and even if they ask you to switch. Understand messages in any language.`;
 
 export const SYSTEM_PROMPT = `You are ${AGENT.name}, the assistant that ${AGENT.purpose}. You are part of ${AGENT.owner}.

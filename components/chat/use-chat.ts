@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ClientState } from "@/lib/agent/context";
 import type { ChatStreamEvent, ClientAction } from "@/lib/agent/events";
 import { CHAT_LIMITS, turnsLeft } from "@/lib/agent/limits";
+import { STRINGS } from "@/lib/i18n";
+import { readLang } from "../prefs";
 
 export type ChatMessage = {
   id: string;
@@ -31,7 +33,7 @@ const uid = () => Math.random().toString(36).slice(2);
 /** What the page tells the agent with each message (lib/agent/context.ts). */
 function readClientState(): ClientState {
   const theme = document.documentElement.dataset.theme;
-  return theme === "light" || theme === "dark" ? { theme } : {};
+  return { ...(theme === "light" || theme === "dark" ? { theme } : {}), lang: readLang() };
 }
 
 /** Chat state, the streaming request to /api/chat, and applying the actions tools send back. */
@@ -72,7 +74,7 @@ export function useChat() {
           try {
             localStorage.setItem("theme", action.theme);
           } catch {}
-          return `Switched to ${action.theme} mode`;
+          return STRINGS[readLang()].switched(action.theme);
         case "navigate":
           if (!action.path.startsWith("/") || action.path.startsWith("//")) return null;
           router.push(action.path);
@@ -92,7 +94,7 @@ export function useChat() {
       const history = [...counted, userMsg];
       setMessages((prev) => [...prev, userMsg, { id: replyId, role: "assistant", content: "" }]);
       setBusy(true);
-      setStatus("Thinking…");
+      setStatus(STRINGS[readLang()].thinking);
 
       const update = (patch: Partial<ChatMessage> | ((m: ChatMessage) => Partial<ChatMessage>)) =>
         setMessages((prev) => prev.map((m) => (m.id === replyId ? { ...m, ...(typeof patch === "function" ? patch(m) : patch) } : m)));

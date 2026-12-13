@@ -22,7 +22,7 @@ export function MessageText({ text, onNavigate }: { text: string; onNavigate?: (
           case "list": {
             const List = block.ordered ? "ol" : "ul";
             return (
-              <List key={i} className={`space-y-1 pl-4 ${block.ordered ? "list-decimal" : "list-disc"}`}>
+              <List key={i} className={`space-y-1 ps-4 ${block.ordered ? "list-decimal" : "list-disc"}`}>
                 {block.items.map((item, j) => (
                   <li key={j}>{inline(item)}</li>
                 ))}
@@ -32,7 +32,7 @@ export function MessageText({ text, onNavigate }: { text: string; onNavigate?: (
           case "table":
             return (
               <div key={i} className="overflow-x-auto rounded-lg border border-line">
-                <table className="w-full text-left text-xs">
+                <table className="w-full text-start text-xs">
                   <thead className="bg-surface">
                     <tr>
                       {block.header.map((cell, j) => (

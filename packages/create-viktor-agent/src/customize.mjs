@@ -115,6 +115,14 @@ export function readIdentityLists(dir, features) {
   return lists;
 }
 
+/** The generator can't translate the answers, so the Arabic page gets generic text; identity.ts is where to change it. */
+function arabicDefaults(spec) {
+  return {
+    greetingAr: `مرحباً، أنا ${spec.name}. كيف يمكنني مساعدتك؟`,
+    suggestionsAr: ["بماذا يمكنك مساعدتي؟", "ما الذي تعرفه؟", ...(spec.features.demoTool ? ["بدّل إلى الوضع الداكن"] : [])],
+  };
+}
+
 function writeIdentity(dir, spec) {
   const file = "lib/agent/identity.ts";
   edit(dir, file, (src) => {
@@ -130,6 +138,9 @@ function writeIdentity(dir, spec) {
       const items = spec[key].length ? spec[key] : fallback[key];
       if (items) src = setList(src, key, items, file);
     }
+    const arabic = arabicDefaults(spec);
+    src = setLine(src, "greetingAr", arabic.greetingAr, file);
+    src = setList(src, "suggestionsAr", arabic.suggestionsAr, file);
     return src;
   });
   edit(dir, "lib/agent/config.ts", (src) => setLine(src, "siteName", spec.owner, "lib/agent/config.ts"));
