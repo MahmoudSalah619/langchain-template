@@ -10,18 +10,19 @@ The agent answers factual questions from Markdown documents in `knowledge/` with
 
 ## Where the vectors come from
 
-Search tries three sources, in order:
+With `MEMGRAPH_URL` set, search uses only Memgraph's vector index. An empty database is filled from `knowledge/` on first use; after that the database is the source of truth, and `npm run graph:docs` replaces its documents. If Memgraph can't be reached, the agent says so.
 
-1. Memgraph's vector index, if `npm run graph:docs` loaded the current documents. Each section carries a fingerprint of the documents and the embedding model, so an edited document that hasn't been synced again is never answered from the old copy.
-2. Vectors built in memory on first use, when Memgraph is off, empty or out of date. This works with no setup and is fine for small document sets.
-3. Keyword matching, when embeddings can't be used (no API key, or the request failed). It ranks sections by shared words, with rarer words counting more.
+Without `MEMGRAPH_URL`:
+
+1. Vectors are built in memory on first use. This works with no setup and is fine for small document sets.
+2. Keyword matching is used when embeddings can't be (no API key, or the request failed). It ranks sections by shared words, with rarer words counting more.
 
 ## Writing documents
 
 - One topic per file, with a `#` title and `##` sections.
 - Make each section stand on its own: a section is retrieved without its neighbours, so repeat the subject rather than writing "as above".
 - Put the words users will search for in headings and first sentences.
-- After editing documents, run `npm run graph:docs` (if you use Memgraph) and restart the server.
+- After editing documents, run `npm run graph:docs` (with Memgraph) or restart the server (without it).
 
 ## Embedding providers
 

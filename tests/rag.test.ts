@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+// <feature:memgraph>
+import { parseGraphUrl } from "../lib/graph/client";
+// </feature:memgraph>
 import { chunkMarkdown, loadChunks } from "../lib/rag/documents";
 import { cosine, keywordRank } from "../lib/rag/search";
 import { SKILLS } from "../lib/agent/skills";
@@ -28,6 +31,18 @@ describe("search helpers", () => {
     assert.equal(best.chunk.section, "Guards");
   });
 });
+
+// <feature:memgraph>
+describe("parseGraphUrl", () => {
+  it("takes the credentials out of a hosted URL", () =>
+    assert.deepEqual(parseGraphUrl("bolt+s://me:p%40ss@db.example.com:7687"), {
+      address: "bolt+s://db.example.com:7687",
+      user: "me",
+      password: "p@ss",
+    }));
+  it("accepts a bare host and port", () => assert.equal(parseGraphUrl("localhost:7687").address, "bolt://localhost:7687"));
+});
+// </feature:memgraph>
 
 describe("project content", () => {
   it("loads the knowledge documents", async () => assert.ok((await loadChunks()).length > 0));

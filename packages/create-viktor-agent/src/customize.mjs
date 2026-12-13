@@ -248,7 +248,7 @@ function writeReadme(dir, spec, pm) {
     "",
   ];
   if (spec.features.memgraph) {
-    L.push("Optional, for the Memgraph vector index (needs Docker):", "", "```bash", `${run("graph:up")} && ${run("graph:docs")}`, "```", "");
+    L.push("Optional, to run on Memgraph: set `MEMGRAPH_URL` in `.env.local` (`bolt://localhost:7687` for Docker).", "", "```bash", run("graph:up"), "```", "");
   }
   L.push(
     "## Make it yours",

@@ -1,14 +1,17 @@
 /**
- * Retrieval over the documents, by embedding similarity. Sources, in order:
+ * Retrieval over the documents, by embedding similarity.
  *
- * 1. Memgraph's vector index (graph-store.ts), if `npm run graph:docs` loaded the current documents.
- * 2. Vectors built in memory on first use, when Memgraph is off, empty or out of date.
- * 3. Shared words, when embeddings can't be used (no API key, request failed).
+ * With MEMGRAPH_URL set, only Memgraph's vector index is searched (graph-store.ts): no fallback, so a
+ * database that's down is reported instead of hidden. Without it:
+ *
+ * 1. Vectors built in memory on first use.
+ * 2. Shared words, when embeddings can't be used (no API key, request failed).
  */
 import { AI_CONFIG, isEmbeddingConfigured } from "@/lib/agent/config";
 import { asText, loadChunks, type Chunk } from "./documents";
 import { embed } from "./embeddings";
 // <feature:memgraph>
+import { isGraphConfigured } from "@/lib/graph/client";
 import { searchGraph } from "./graph-store";
 // </feature:memgraph>
 
@@ -65,6 +68,10 @@ export function keywordRank(query: string, chunks: Chunk[]) {
 
 /** The `limit` most relevant chunks for a question. */
 export async function searchDocs(query: string, limit: number = AI_CONFIG.rag.topK): Promise<SearchResult> {
+  // <feature:memgraph>
+  if (isGraphConfigured()) return { method: "memgraph", chunks: await searchGraph(query, limit) };
+  // </feature:memgraph>
+
   const chunks = await getChunks();
   const top = (ranked: { chunk: Chunk; score: number }[]) =>
     ranked.sort((a, b) => b.score - a.score).slice(0, limit).map((r) => r.chunk);
@@ -72,15 +79,6 @@ export async function searchDocs(query: string, limit: number = AI_CONFIG.rag.to
   if (isEmbeddingConfigured()) {
     try {
       const [q] = await embed([query]);
-      // <feature:memgraph>
-      try {
-        const found = await searchGraph(q, chunks, limit);
-        if (found) return { method: "memgraph", chunks: found };
-        console.warn("[rag] Memgraph's documents are missing or out of date (npm run graph:docs); searching in memory");
-      } catch (err) {
-        console.warn("[rag] Memgraph unavailable, searching in memory:", err instanceof Error ? err.message : err);
-      }
-      // </feature:memgraph>
       const vectors = await getVectors(chunks);
       return { method: "embeddings", chunks: top(chunks.map((chunk, i) => ({ chunk, score: cosine(q, vectors[i]) }))) };
     } catch (err) {

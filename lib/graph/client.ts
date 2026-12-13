@@ -3,30 +3,39 @@ import neo4j, { type Driver } from "neo4j-driver";
 
 export class GraphUnavailableError extends Error {}
 
-/** Local dev falls back to the Docker instance. In production the graph is off unless MEMGRAPH_URI is set. */
-function graphUri() {
-  return process.env.MEMGRAPH_URI || (process.env.NODE_ENV === "production" ? undefined : "bolt://localhost:7687");
+/**
+ * MEMGRAPH_URL is the one setting: the Docker instance (bolt://localhost:7687) or a hosted one
+ * (bolt+s://user:password@host:7687). When it's set, the documents are read from Memgraph only.
+ */
+export const isGraphConfigured = () => Boolean(process.env.MEMGRAPH_URL?.trim());
+
+/** Splits the URL into what the driver takes: the address, and the credentials if it has any. */
+export function parseGraphUrl(value: string) {
+  const url = new URL(value.includes("://") ? value.trim() : `bolt://${value.trim()}`);
+  return {
+    address: `${url.protocol}//${url.host}`,
+    user: decodeURIComponent(url.username),
+    password: decodeURIComponent(url.password),
+  };
 }
 
 let driver: Driver | undefined;
 
 /** One driver per process. It holds a connection pool, so never create one per request. */
-function graphDriver(): Driver {
-  const uri = graphUri();
-  if (!uri) throw new GraphUnavailableError("MEMGRAPH_URI is not set");
-  driver ??= neo4j.driver(
-    uri,
-    neo4j.auth.basic(process.env.MEMGRAPH_USER ?? "", process.env.MEMGRAPH_PASSWORD ?? ""),
-    {
+export function graphDriver(): Driver {
+  if (!isGraphConfigured()) throw new GraphUnavailableError("MEMGRAPH_URL is not set");
+  if (!driver) {
+    const { address, user, password } = parseGraphUrl(process.env.MEMGRAPH_URL!);
+    driver = neo4j.driver(address, neo4j.auth.basic(user, password), {
       // Plain JS numbers instead of the driver's 64-bit Integer objects.
       disableLosslessIntegers: true,
-      // Fail fast when Memgraph is down, so tools can fall back instead of hanging.
+      // Fail fast when Memgraph is down, so a reply never hangs.
       // executeRead otherwise retries a lost connection for 30 s before giving up.
       connectionTimeout: 3_000,
       connectionAcquisitionTimeout: 3_000,
       maxTransactionRetryTime: 2_000,
-    },
-  );
+    });
+  }
   return driver;
 }
 
@@ -41,7 +50,8 @@ export async function runRead<T = Record<string, unknown>>(
     return res.records.map((r) => r.toObject() as T);
   } catch (err) {
     if (err instanceof neo4j.Neo4jError && err.code === "ServiceUnavailable") {
-      throw new GraphUnavailableError(err.message);
+      // This message reaches the model, so it carries no address; the cause is logged.
+      throw new GraphUnavailableError("The database can't be reached right now. Say so instead of answering from memory.", { cause: err });
     }
     throw err;
   } finally {

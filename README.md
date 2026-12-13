@@ -6,7 +6,7 @@ A starting point for chat agents built with **LangChain + LangGraph** in **Next.
 - **Pluggable models**: OpenRouter (default), OpenAI, Anthropic or Ollama, set by one env var.
 - **Tools** that declare their kind (`LOOKUP` / `CHANGE`) so the guards know how to treat them, plus helpers for your API, status lines and page actions.
 - **Skills**: Markdown playbooks loaded on demand, picked up automatically from `lib/agent/skills/`.
-- **RAG** over `knowledge/*.md`: Memgraph vector index, with in-memory vectors and keyword search as fallbacks.
+- **RAG** over `knowledge/*.md`: in memory with no setup, or entirely from Memgraph when `MEMGRAPH_URL` is set.
 - **Guards**: an out-of-scope classifier, a reply guard (no false "Done!" claims; add your own checks), and a loop guard.
 - **Streaming chat UI** with safe Markdown, receipts for real actions, and length limits. Plus a **terminal chat**, **evals** against the real model, and **unit tests**.
 
@@ -20,10 +20,11 @@ cp .env.example .env.local      # add OPENROUTER_API_KEY (or set CHAT_PROVIDER +
 npm run dev                     # http://localhost:3000
 ```
 
-Optional, for the Memgraph vector index (needs Docker):
+Optional, to run on Memgraph, set one variable in `.env.local`. The documents load themselves into an empty database.
 
 ```bash
-npm run graph:up && npm run graph:docs
+npm run graph:up                        # Docker; skip for a hosted Memgraph
+MEMGRAPH_URL=bolt://localhost:7687      # or bolt+s://user:password@host:7687
 ```
 
 ## Make a new agent
@@ -74,7 +75,7 @@ lib/agent/
   tools/           tools by data source; index.ts collects them
   skills/          *.md playbooks
   guards/          scope-guard, reply-guard, loop-guard
-lib/rag/           chunking, embeddings, Memgraph vector search, fallbacks
+lib/rag/           chunking, embeddings, Memgraph vector search, in-memory search
 lib/graph/         Memgraph client
 knowledge/         documents the agent searches (here: the template's own docs)
 app/api/chat/      streaming endpoint (NDJSON)

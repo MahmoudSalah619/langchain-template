@@ -7,12 +7,17 @@ The API key for the chat provider is missing. The server log says which variable
 ## npm run graph:docs fails
 
 - "No API key for the embedding provider": set the key for `EMBEDDING_PROVIDER` (by default the chat provider, or OpenRouter when the chat provider is Anthropic) in `.env.local`.
-- A connection error: Memgraph isn't running. Start it with `npm run graph:up` and check Docker is running.
+- "MEMGRAPH_URL is not set": add it to `.env.local`, for example `MEMGRAPH_URL=bolt://localhost:7687`.
+- A connection error: Memgraph isn't running, or the URL or password is wrong. For Docker, start it with `npm run graph:up`.
 - "No documents": `knowledge/` has no `.md` files.
 
-## Search answers from old documents, or the log says Memgraph's documents are out of date
+## Search answers from old documents
 
-The documents changed since the last sync. Run `npm run graph:docs` and restart the server. Until then, search uses vectors built in memory, so answers are still current.
+With `MEMGRAPH_URL` set, answers come from the database, not the files. After editing `knowledge/`, run `npm run graph:docs`. The log warns when the two differ. Without Memgraph, restart the server.
+
+## The agent says the documents can't be reached
+
+`MEMGRAPH_URL` is set but Memgraph didn't answer. Start it (`npm run graph:up`) or fix the URL. There is no fallback to the files; remove `MEMGRAPH_URL` to run without Memgraph.
 
 ## The log says "embeddings unavailable, using keyword search"
 

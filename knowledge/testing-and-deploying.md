@@ -20,4 +20,4 @@ Each case in `evals/cases.ts` has a `name`, an `input` (one message or a whole c
 - `next.config.ts` lists `knowledge/` and `lib/agent/skills/` in `outputFileTracingIncludes`, so the files the agent reads at runtime are deployed with the chat route. Add any other folder the agent reads.
 - `maxDuration` in `app/api/chat/route.ts` (60 seconds) tells the host how long a turn may run.
 - The rate limiter is in memory per server instance. With several instances, move it to a shared store.
-- Memgraph is optional in production: without `MEMGRAPH_URI`, search builds vectors in memory on first use. For a managed Memgraph, set `MEMGRAPH_URI`, `MEMGRAPH_USER` and `MEMGRAPH_PASSWORD`, and run `npm run graph:docs` against it after each document change (for example in CI).
+- Memgraph is optional in production. With `MEMGRAPH_URL` set, documents are read from it only, so run `npm run graph:docs` against it after each document change (for example in CI).

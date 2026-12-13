@@ -12,7 +12,7 @@ Copy `.env.example` to `.env.local`. Settings with defaults live in `lib/agent/c
 - `SCOPE_GUARD_MODEL`: a cheaper model of the same provider for the scope classifier.
 - `CHAT_SCOPE_GUARD=off`, `CHAT_REPLY_GUARD=off`: turn guards off.
 - `EMBEDDING_PROVIDER`, `EMBEDDING_MODEL`: for document search.
-- `MEMGRAPH_URI`, `MEMGRAPH_USER`, `MEMGRAPH_PASSWORD`: Memgraph. In development it defaults to `bolt://localhost:7687`; in production Memgraph is off unless `MEMGRAPH_URI` is set.
+- `MEMGRAPH_URL`: Memgraph, for example `bolt://localhost:7687` (Docker) or `bolt+s://user:password@host:7687` (hosted). When set, documents are read from Memgraph only.
 - `API_BASE_URL`: the base URL for the `api()` helper tools use to call your backend.
 - `SITE_URL`: shown on the OpenRouter dashboard.
 

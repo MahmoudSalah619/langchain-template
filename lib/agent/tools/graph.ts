@@ -6,24 +6,21 @@
  *
  * Rules for graph tools:
  * - Every query is fixed and read-only (runRead). The model only supplies parameter values, never Cypher.
- * - When Memgraph is off, return a result that tells the model what to do instead, or fall back as below.
+ * - When Memgraph can't be reached, say so. Don't fall back to another source (safely() reports the error).
  */
 // </feature:memgraph>
 import { tool } from "langchain";
 import { z } from "zod";
 // <feature:memgraph>
-import { GraphUnavailableError, runRead } from "@/lib/graph/client";
-import { fingerprint } from "@/lib/rag/graph-store";
+import { isGraphConfigured, runRead } from "@/lib/graph/client";
+import { ensureDocuments } from "@/lib/rag/graph-store";
 // </feature:memgraph>
 import { loadChunks, type Chunk } from "@/lib/rag/documents";
 import { LOOKUP, result, safely, status, type Runtime } from "./shared";
 
 // <feature:memgraph>
-// Only sections synced from the current files count (the same fingerprint rule as search), so an out-of-date
-// copy, or another project's documents in a shared Memgraph, is never listed.
 const DOCUMENT_OUTLINE = `
   MATCH (d:Document)-[:HAS_SECTION]->(s:DocSection)
-  WHERE s.fingerprint = $fingerprint
   WITH d, s ORDER BY s.position
   WITH d, [x IN collect(DISTINCT s.section) WHERE x <> ""] AS sections
   RETURN d.id AS source, d.title AS title, sections
@@ -32,7 +29,7 @@ const DOCUMENT_OUTLINE = `
 
 type OutlineRow = { source: string; title: string; sections: string[] };
 
-/** The same outline straight from the files, for when Memgraph is off or out of date. */
+/** The same outline straight from the files, used without Memgraph. */
 function outlineFromFiles(chunks: Chunk[]): OutlineRow[] {
   const docs = new Map<string, OutlineRow>();
   for (const c of chunks) {
@@ -47,16 +44,14 @@ export const listDocuments = tool(
   ({ titleContains }, runtime: Runtime) =>
     safely(async () => {
       status(runtime, "Looking at the documents…");
-      const chunks = await loadChunks();
-      let rows = outlineFromFiles(chunks);
+      let rows: OutlineRow[] | undefined;
       // <feature:memgraph>
-      try {
-        const synced = await runRead<OutlineRow>(DOCUMENT_OUTLINE, { fingerprint: fingerprint(chunks) });
-        if (synced.length) rows = synced; // otherwise not loaded or out of date (npm run graph:docs)
-      } catch (err) {
-        if (!(err instanceof GraphUnavailableError)) throw err;
+      if (isGraphConfigured()) {
+        await ensureDocuments();
+        rows = await runRead<OutlineRow>(DOCUMENT_OUTLINE);
       }
       // </feature:memgraph>
+      rows ??= outlineFromFiles(await loadChunks());
       const filter = titleContains?.toLowerCase();
       return result({ documents: filter ? rows.filter((r) => r.title.toLowerCase().includes(filter)) : rows });
     }),
